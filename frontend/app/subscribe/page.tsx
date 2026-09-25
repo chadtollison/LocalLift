@@ -1,0 +1,4 @@
+import { BadgeCheck } from "lucide-react";
+import { MarketingNav } from "@/components/marketing-nav";
+import { SubscribeForm } from "@/components/subscribe-form";
+export default async function Subscribe({searchParams}:{searchParams:Promise<{plan?:string}>}){const {plan}=await searchParams;return <main className="subscribePage"><MarketingNav/><section className="subscribeHero wrap"><div><span className="eyebrow">Start your 14-day free trial</span><h1>Let’s lift your local business.</h1><p>Set up your storefront, online presence, and customer tools. No setup fee and no card charge in this demonstration.</p><div className="included">{["Public business storefront","Google and social workflow","Reviews and customer relationships","Southern Weather Mode","Orders, services, and appointments"].map(x=><span key={x}><BadgeCheck/>{x}</span>)}</div></div><SubscribeForm initialPlan={plan||"growth"}/></section></main>}

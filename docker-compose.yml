@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: locallift
+      POSTGRES_USER: locallift
+      POSTGRES_PASSWORD: locallift_dev
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  backend:
+    build: ./backend
+    command: sh -c "python manage.py migrate && python manage.py seed_demo && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    environment:
+      DATABASE_URL: postgresql://locallift:locallift_dev@postgres:5432/locallift
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_SECRET_KEY: local-docker-change-me
+    ports: ["8000:8000"]
+    depends_on: [postgres, redis]
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    ports: ["3000:3000"]
+    depends_on: [backend]
+volumes:
+  postgres_data:
