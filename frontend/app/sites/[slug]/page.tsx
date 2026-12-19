@@ -1,20 +1,33 @@
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import { ArrowRight, BadgeCheck, Hammer, MapPin, Navigation, Phone, ShieldCheck, Star } from "lucide-react";
-import { apiGet } from "@/lib/api";
 import { serviceDemo } from "@/lib/service-demo";
 import { ServiceRequestForm } from "@/components/service-request-form";
+import { buildLocalBusinessJsonLd, loadServiceSite, serializeJsonLd, siteUrlFor } from "@/lib/structured-data";
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
+  const {slug}=await params;
+  const data=await loadServiceSite(slug);
+  const b=data.business;
+  const areas=b.service_area_cities?.length?b.service_area_cities:[b.city].filter(Boolean);
+  const url=siteUrlFor(b,slug);
+  const description=b.description||`${b.name} serves ${areas.join(", ")}. Request a free quote online.`;
+  return {title:`${b.name}${b.city?` | ${b.city}, ${b.state}`:""}`,description,alternates:{canonical:url},
+    openGraph:{title:b.name,description,url,type:"website"}};
+}
 
 export default async function ServiceSite({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params;
-  let data:any;
-  try{data=await apiGet(`/public/businesses/${slug}/`)}catch{data=serviceDemo}
+  const data=await loadServiceSite(slug);
   const b=data.business;
+  const jsonLd=serializeJsonLd(buildLocalBusinessJsonLd(data,siteUrlFor(b,slug)));
   const areas=b.service_area_cities?.length?b.service_area_cities:[b.city].filter(Boolean);
   const serviceArea=areas.slice(0,3).join(", ");
   const logo=b.logo_text||b.name.split(" ").slice(0,2).map((word:string)=>word[0]).join("").toUpperCase();
   const style={"--service":b.brand?.primary||"#1247a5","--serviceAccent":b.brand?.accent||"#ef233c"} as CSSProperties;
   const directions=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${b.city}, ${b.state}`)}`;
   return <main className={`serviceSite theme-${b.website_template||"local_pro"}`} style={style}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd}}/>
     <header><a className="serviceLogo" href="#"><span>{logo}</span><div><b>{b.name}</b><small>LOCALLY OWNED & OPERATED</small></div></a><nav><a href="#services">Services</a><a href="#work">Our work</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><a className="button primary" href="#request">Get a free quote</a></header>
     <section className="serviceHero"><div><span className="servicePill"><MapPin/> Serving {serviceArea} & nearby communities</span><h1>{b.tagline||<>Good work.<br/><em>Done by local people.</em></>}</h1><p>{b.description}</p><div className="serviceHeroActions"><a className="button primary large" href="#request">Request a free quote <ArrowRight/></a><a className="callLink" href={`tel:${b.phone}`}><Phone/> <span>Call or text<b>{b.phone}</b></span></a></div><div className="serviceTrust"><span><BadgeCheck/> Free estimates</span><span><BadgeCheck/> Local & dependable</span><span><BadgeCheck/> Easy online scheduling</span></div></div><div className="projectCollage"><div className="projectMain">🏠</div><div>🎨</div><div>🛠️</div><span>PROUDLY<br/><b>LOCAL</b></span></div></section>
     <section id="services" className="serviceSection"><div className="storeSectionHead"><span>HOW WE CAN HELP</span><h2>Professional service without the runaround.</h2><p>Choose a service and tell us what you need. You do not have to know every detail.</p></div><div className="serviceCards">{data.services.map((service:any,index:number)=><article key={service.id}><span>{["🎨","🏡","🧰","💦"][index%4]}</span><h3>{service.name}</h3><p>{service.description}</p><a href="#request">Ask about this service <ArrowRight/></a></article>)}</div></section>
